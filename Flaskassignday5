@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+import asyncio
+from flask import Flask, jsonify
+from playwright.async_api import async_playwright
+
+app = Flask(__name__)
+
+async def fetch_gold_rate():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)  # headless for server use
+        page = await browser.new_page()
+
+        query = "gold rate today"
+        await page.goto(f"https://www.bing.com/search?q={query}")
+        await page.wait_for_timeout(2000)
+
+        try:
+            gold_info = await page.inner_text("div.b_focusLabel")
+        except:
+            gold_info = await page.inner_text("body")
+
+        await browser.close()
+        return gold_info
+
+@app.route("/goldrate")
+def goldrate():
+    # Run the async function inside Flask
+    result = asyncio.run(fetch_gold_rate())
+    return jsonify({"gold_rate_info": result})
+
+if __name__ == "__main__":
+    app.run(debug=True)
